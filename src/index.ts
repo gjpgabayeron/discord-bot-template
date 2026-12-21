@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Client, GatewayIntentBits } from 'discord.js';
 import { loadConfig } from './config.js';
@@ -51,8 +52,17 @@ process.on('uncaughtException', (error) => {
   process.exit(1);
 });
 
-const commandsDir = fileURLToPath(new URL('../commands/', import.meta.url));
-const eventsDir = fileURLToPath(new URL('../events/', import.meta.url));
+// Under tsx the entry point is src/index.ts (siblings live in ../), while
+// the built output is dist/index.js (siblings live in ./). Support both.
+function siblingDir(name: string): string {
+  const sourceLayout = fileURLToPath(new URL(`../${name}/`, import.meta.url));
+  return existsSync(sourceLayout)
+    ? sourceLayout
+    : fileURLToPath(new URL(`./${name}/`, import.meta.url));
+}
+
+const commandsDir = siblingDir('commands');
+const eventsDir = siblingDir('events');
 
 client.commands = await loadCommands(commandsDir);
 client.services = createServices(config);
